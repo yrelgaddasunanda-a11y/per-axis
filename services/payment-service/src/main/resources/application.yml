@@ -1,0 +1,103 @@
+server:
+  port: ${PAYMENT_SERVICE_PORT}
+
+spring:
+  application:
+    name: payment-service
+
+  # ── PostgreSQL (Supabase) ─────────────────────────────
+  datasource:
+    url: ${DB_JDBC_URL:jdbc:postgresql://localhost:5432/peraxis?sslmode=require}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:password}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+  flyway:
+    enabled: false
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+  # ── Kafka ────────────────────────────────────────────
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    properties:
+      security.protocol: ${KAFKA_SECURITY_PROTOCOL:PLAINTEXT}
+      sasl.mechanism: ${KAFKA_SASL_MECHANISM:PLAIN}
+      sasl.jaas.config: >
+        org.apache.kafka.common.security.plain.PlainLoginModule required
+        username="${KAFKA_SASL_USERNAME:}"
+        password="${KAFKA_SASL_PASSWORD:}";
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+      retries: 3
+      properties:
+        enable.idempotence: true
+        spring.json.add.type.headers: false
+    consumer:
+      group-id: payment-service
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "*"
+
+# ── Razorpay ─────────────────────────────────────────────
+razorpay:
+  key-id:     ${RAZORPAY_KEY_ID}
+  key-secret: ${RAZORPAY_KEY_SECRET}
+  currency:   INR
+  webhook-secret: ${RAZORPAY_WEBHOOK_SECRET}   # separate from key-secret
+
+# ── JWT ──────────────────────────────────────────────────
+jwt:
+  secret: ${JWT_SECRET}
+
+# ── Kafka Topics ──────────────────────────────────────────
+app:
+  kafka:
+    topics:
+      payment-initiated:  payment.initiated
+      payment-success:    payment.success
+      payment-failed:     payment.failed
+      payment-refunded:   payment.refunded
+
+
+# ── OpenAPI ──────────────────────────────────────────────
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+# ── Actuator ─────────────────────────────────────────────
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, prometheus, metrics
+  endpoint:
+    health:
+      show-details: when_authorized
+
+# ── Logging ──────────────────────────────────────────────
+logging:
+  level:
+    com.peraxis.payment: DEBUG
+    com.razorpay:        WARN

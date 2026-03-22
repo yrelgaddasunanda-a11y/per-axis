@@ -1,0 +1,317 @@
+server:
+  port: ${API_GATEWAY_PORT}
+
+spring:
+  application:
+    name: api-gateway
+
+  # ── Redis (Rate Limiting) ─────────────────────────────
+  data:
+    redis:
+      url: ${REDIS_URL:redis://localhost:6379}
+      connect-timeout: 2000
+      timeout: 2000
+
+  # ── Kafka (optional — for access logging events) ──────
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    properties:
+      security.protocol: ${KAFKA_SECURITY_PROTOCOL:PLAINTEXT}
+      sasl.mechanism: ${KAFKA_SASL_MECHANISM:PLAIN}
+      sasl.jaas.config: >
+        org.apache.kafka.common.security.plain.PlainLoginModule required
+        username="${KAFKA_SASL_USERNAME:}"
+        password="${KAFKA_SASL_PASSWORD:}";
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+  # ── Spring Cloud Gateway Routes ───────────────────────
+  cloud:
+    gateway:
+      globalcors:
+        cors-configurations:
+          "[/**]":
+            allowed-origins:
+              - "https://peraxis.vaddinaveenkumar.dev"
+              - "https://app.peraxis.vaddinaveenkumar.dev"
+              - "https://admin.peraxis.vaddinaveenkumar.dev"
+              - "http://localhost:3000"
+              - "http://localhost:3001"
+              - "http://localhost:3002"
+              - "http://localhost:5173"
+            allowed-methods: [ GET, POST, PUT, PATCH, DELETE, OPTIONS ]
+            allowed-headers: [ "*" ]
+            exposed-headers:
+              - X-User-Id
+              - X-User-Role
+              - X-Correlation-ID
+              - X-Response-Time
+            allow-credentials: true
+            max-age: 3600
+
+      # ── Default filters (applied to every route) ─────
+      default-filters:
+        - name: RequestRateLimiter
+          args:
+            redis-rate-limiter.replenishRate: 100
+            redis-rate-limiter.burstCapacity: 150
+            redis-rate-limiter.requestedTokens: 1
+            key-resolver: "#{@ipKeyResolver}"
+
+      routes:
+        # ─── AUTH SERVICE (no auth required) ──────────────
+        - id: auth-service-public
+          uri: ${AUTH_SERVICE_URL:http://localhost:8081}
+          predicates:
+            - Path=/api/auth/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: auth-service
+                fallbackUri: forward:/fallback/auth
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 5
+                redis-rate-limiter.burstCapacity: 10
+                redis-rate-limiter.requestedTokens: 1
+                key-resolver: "#{@ipKeyResolver}"
+
+        # ─── PRODUCT SERVICE (public — read) ──────────────
+        - id: product-service-public
+          uri: ${PRODUCT_SERVICE_URL:http://product-service:8082}
+          predicates:
+            - Path=/api/products/**, /api/categories/**, /api/brands/**
+            - Method=GET
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: product-service
+                fallbackUri: forward:/fallback/product
+
+        # ─── PRODUCT SERVICE (authenticated — write) ──────
+        - id: product-service-auth
+          uri: ${PRODUCT_SERVICE_URL:http://product-service:8082}
+          predicates:
+            - Path=/api/products/**, /api/categories/**, /api/brands/**
+            - Method=POST,PUT,PATCH,DELETE
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: product-service
+                fallbackUri: forward:/fallback/product
+
+        # ─── CART & WISHLIST (auth required) ──────────────
+        - id: cart-service
+          uri: ${PRODUCT_SERVICE_URL:http://product-service:8082}
+          predicates:
+            - Path=/api/cart/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: product-service
+                fallbackUri: forward:/fallback/product
+
+        - id: wishlist-service
+          uri: ${PRODUCT_SERVICE_URL:http://product-service:8082}
+          predicates:
+            - Path=/api/wishlist/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: product-service
+                fallbackUri: forward:/fallback/product
+
+        # ─── ORDER SERVICE (auth required) ────────────────
+        - id: order-service
+          uri: ${ORDER_SERVICE_URL:http://order-service:8083}
+          predicates:
+            - Path=/api/orders/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: order-service
+                fallbackUri: forward:/fallback/order
+
+        # ─── PAYMENT SERVICE — webhook (no auth) ──────────
+        - id: payment-webhook
+          uri: ${PAYMENT_SERVICE_URL:http://payment-service:8084}
+          predicates:
+            - Path=/api/payments/webhook
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: payment-service
+                fallbackUri: forward:/fallback/payment
+
+        # ─── PAYMENT SERVICE (auth required) ──────────────
+        - id: payment-service
+          uri: ${PAYMENT_SERVICE_URL:http://payment-service:8084}
+          predicates:
+            - Path=/api/payments/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: payment-service
+                fallbackUri: forward:/fallback/payment
+
+        # ─── NOTIFICATION SERVICE (auth required) ─────────
+        - id: notification-service
+          uri: ${NOTIFICATION_SERVICE_URL:http://notification-service:8085}
+          predicates:
+            - Path=/api/notifications/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: notification-service
+                fallbackUri: forward:/fallback/notification
+
+        # ─── SEARCH SERVICE (public) ──────────────────────
+        - id: search-service
+          uri: ${SEARCH_SERVICE_URL:http://search-service:8088}
+          predicates:
+            - Path=/api/search/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: search-service
+                fallbackUri: forward:/fallback/search
+
+        # ─── USER SERVICE (auth required) ──────────────────
+        - id: user-service
+          uri: ${USER_SERVICE_URL:http://localhost:8093}
+          predicates:
+            - Path=/api/users/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: user-service
+                fallbackUri: forward:/fallback/user
+
+        # ─── ADMIN SERVICE (ADMIN role — enforced in GlobalAuthFilter) ──
+        - id: admin-service
+          uri: ${ADMIN_SERVICE_URL:http://admin-service:8087}
+          predicates:
+            - Path=/api/admin/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: admin-service
+                fallbackUri: forward:/fallback/admin
+
+# ── JWT ──────────────────────────────────────────────────
+jwt:
+  secret: ${JWT_SECRET}
+
+# ── Resilience4j Circuit Breakers ────────────────────────
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        registerHealthIndicator: true
+        slidingWindowSize: 10
+        permittedNumberOfCallsInHalfOpenState: 3
+        slidingWindowType: COUNT_BASED
+        minimumNumberOfCalls: 5
+        waitDurationInOpenState: 30s
+        failureRateThreshold: 50
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+        recordExceptions:
+          - org.springframework.web.server.ResponseStatusException
+          - java.io.IOException
+          - java.util.concurrent.TimeoutException
+          - io.netty.channel.ConnectTimeoutException
+    instances:
+      auth-service:
+        baseConfig: default
+      product-service:
+        baseConfig: default
+        slidingWindowSize: 20         # more traffic → larger window
+      order-service:
+        baseConfig: default
+        waitDurationInOpenState: 60s  # longer recovery for order service
+      payment-service:
+        baseConfig: default
+        failureRateThreshold: 30      # more sensitive — payment errors are critical
+        waitDurationInOpenState: 60s
+      notification-service:
+        baseConfig: default
+      search-service:
+        baseConfig: default
+      user-service:
+        baseConfig: default
+      admin-service:
+        baseConfig: default
+  timelimiter:
+    configs:
+      default:
+        timeoutDuration: 10s
+    instances:
+      auth-service:
+        timeoutDuration: 5s
+      payment-service:
+        timeoutDuration: 15s         # Razorpay can be slow
+      search-service:
+        timeoutDuration: 3s          # Search should be fast
+
+# ── Gateway-level Auth ────────────────────────────────────
+gateway:
+  # Paths that are FULLY public (no JWT required at all)
+  public-paths:
+    - /api/auth/**
+    - /api/products/**
+    - /api/categories/**
+    - /api/brands/**
+    - /api/search/**
+    - /api/payments/webhook
+    - /actuator/health
+    - /actuator/info
+    - /swagger-ui/**
+    - /v3/api-docs/**
+    - /webjars/**
+    - /fallback/**
+  # Paths requiring ADMIN role
+  admin-paths:
+    - /api/admin/**
+    - /api/*/admin/**
+
+# ── OpenAPI Swagger aggregation ───────────────────────────
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    urls:
+      - name: Auth Service
+        url:  /v3/api-docs/auth
+      - name: Product Service
+        url:  /v3/api-docs/product
+      - name: Order Service
+        url:  /v3/api-docs/order
+      - name: Payment Service
+        url:  /v3/api-docs/payment
+      - name: Notification Service
+        url:  /v3/api-docs/notification
+      - name: Search Service
+        url:  /v3/api-docs/search
+      - name: Admin Service
+        url:  /v3/api-docs/admin
+  api-docs:
+    path: /v3/api-docs
+
+# ── Actuator ─────────────────────────────────────────────
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, prometheus, metrics, gateway
+  endpoint:
+    health:
+      show-details: when_authorized
+    gateway:
+      enabled: true
+
+# ── Logging ──────────────────────────────────────────────
+logging:
+  level:
+    com.peraxis.gateway: DEBUG
+    org.springframework.cloud.gateway: INFO
+    io.github.resilience4j: INFO

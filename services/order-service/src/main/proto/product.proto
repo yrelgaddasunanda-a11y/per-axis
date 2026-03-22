@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package com.peraxis.order.grpc;
+
+option java_multiple_files = true;
+option java_package = "com.peraxis.order.grpc";
+option java_outer_classname = "ProductProto";
+
+// Mirrors product-service/product.proto — needed on the client side
+message StockCheckRequest  { string product_id = 1; string variant_id = 2; int32 quantity = 3; }
+message StockCheckResponse { bool available = 1; int32 current_stock = 2; string message = 3; }
+
+message OrderItem   { string product_id = 1; string variant_id = 2; int32 quantity = 3; }
+
+message StockReservationRequest  { string order_id = 1; repeated OrderItem items = 2; }
+message StockReservationResponse { bool success = 1; string reservation_id = 2; string message = 3; }
+
+message StockReleaseRequest  { string order_id = 1; repeated OrderItem items = 2; }
+message StockConfirmRequest  { string order_id = 1; }
+message Empty {}
+
+service ProductService {
+    rpc CheckStock            (StockCheckRequest)       returns (StockCheckResponse);
+    rpc ReserveStock          (StockReservationRequest) returns (StockReservationResponse);
+    rpc ReleaseStock          (StockReleaseRequest)     returns (Empty);
+    rpc ConfirmStockDeduction (StockConfirmRequest)     returns (Empty);
+}

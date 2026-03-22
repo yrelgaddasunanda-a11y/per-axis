@@ -1,0 +1,103 @@
+server:
+  port: ${INVENTORY_SERVICE_PORT}
+
+spring:
+  application:
+    name: inventory-service
+
+  # ── MongoDB ───────────────────────────────────────────────────
+  data:
+    mongodb:
+      uri: ${MONGODB_URI:mongodb://peraxis:peraxis_secret@localhost:27017/peraxis?authSource=admin}
+      database: peraxis
+      auto-index-creation: true
+
+  # ── Kafka ─────────────────────────────────────────────────────
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    properties:
+      security.protocol: ${KAFKA_SECURITY_PROTOCOL:PLAINTEXT}
+      sasl.mechanism: ${KAFKA_SASL_MECHANISM:PLAIN}
+      sasl.jaas.config: >
+        org.apache.kafka.common.security.plain.PlainLoginModule required
+        username="${KAFKA_SASL_USERNAME:}"
+        password="${KAFKA_SASL_PASSWORD:}";
+    consumer:
+      group-id: inventory-service-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.peraxis.*"
+        spring.json.use.type.headers: false
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+      retries: 3
+      properties:
+        spring.json.add.type.headers: false
+
+# ── Kafka Topics ──────────────────────────────────────────────
+app:
+  kafka:
+    topics:
+      order-created: order.created
+      order-confirmed: order.confirmed
+      order-cancelled: order.cancelled
+      product-low-stock: product.low_stock
+      product-out-of-stock: product.out_of_stock
+      product-restocked: product.restocked
+
+
+# ── JWT (validation only) ─────────────────────────────────────
+jwt:
+  secret: ${JWT_SECRET:peraxis-super-secret-key-change-in-production}
+
+# ── Inventory Config ──────────────────────────────────────────
+inventory:
+  reservation:
+    expiry-minutes: 30
+  low-stock:
+    default-threshold: 10
+
+# ── gRPC Server ───────────────────────────────────────────────
+grpc:
+  server:
+    port: 9099
+    security:
+      enabled: false
+
+# ── OpenAPI ───────────────────────────────────────────────────
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+# ── Actuator ─────────────────────────────────────────────────
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics,loggers
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      service: inventory-service
+      env: ${APP_ENV:development}
+
+# ── Sentry ────────────────────────────────────────────────────
+sentry:
+  dsn: ${SENTRY_DSN:}
+  environment: ${APP_ENV:development}
+  traces-sample-rate: 0.1
+  send-default-pii: false
+
+# ── Logging ───────────────────────────────────────────────────
+logging:
+  level:
+    com.peraxis.inventory: INFO
+    org.springframework.security: WARN

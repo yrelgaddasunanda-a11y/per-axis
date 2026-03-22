@@ -1,0 +1,15 @@
+# *
+User-agent: *
+Allow: /
+
+# *
+User-agent: *
+Disallow: /api/
+Disallow: /_next/
+Disallow: /admin/
+
+# Host
+Host: https://peraxis.vaddinaveenkumar.dev
+
+# Sitemaps
+Sitemap: https://peraxis.vaddinaveenkumar.dev/sitemap.xml

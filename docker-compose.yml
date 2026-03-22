@@ -1,0 +1,249 @@
+version: "3.9"
+
+# ============================================================
+#  Peraxis — Core Services Stack (No AI)
+#  Databases & Brokers are injected natively from `.env`
+# ============================================================
+
+networks:
+  peraxis-net:
+    driver: bridge
+
+services:
+
+  # ═══════════════════════════════════════════════════════════
+  #   SPRING BOOT MICROSERVICES
+  # ═══════════════════════════════════════════════════════════
+
+  api-gateway:
+    build:
+      context: services
+      dockerfile: api-gateway/Dockerfile
+    container_name: peraxis-api-gateway
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      AUTH_SERVICE_URL: http://auth-service:${AUTH_SERVICE_PORT}
+      PRODUCT_SERVICE_URL: http://product-service:${PRODUCT_SERVICE_PORT}
+      ORDER_SERVICE_URL: http://order-service:${ORDER_SERVICE_PORT}
+      PAYMENT_SERVICE_URL: http://payment-service:${PAYMENT_SERVICE_PORT}
+      NOTIFICATION_SERVICE_URL: http://notification-service:${NOTIFICATION_SERVICE_PORT}
+      ADMIN_SERVICE_URL: http://admin-service:${ADMIN_SERVICE_PORT}
+      SEARCH_SERVICE_URL: http://search-service:${SEARCH_SERVICE_PORT}
+      INVENTORY_SERVICE_URL: http://inventory-service:${INVENTORY_SERVICE_PORT}
+      USER_SERVICE_URL: http://user-service:${USER_SERVICE_PORT}
+    ports:
+      - "${API_GATEWAY_PORT}:${API_GATEWAY_PORT}"
+    networks:
+      - peraxis-net
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://localhost:${API_GATEWAY_PORT}/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+
+  auth-service:
+    build:
+      context: services
+      dockerfile: auth-service/Dockerfile
+    container_name: peraxis-auth-service
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "${AUTH_SERVICE_PORT}:${AUTH_SERVICE_PORT}"
+    networks:
+      - peraxis-net
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://localhost:${AUTH_SERVICE_PORT}/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 90s
+      retries: 3
+
+  product-service:
+    build:
+      context: services
+      dockerfile: product-service/Dockerfile
+    container_name: peraxis-product-service
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "${PRODUCT_SERVICE_PORT}:${PRODUCT_SERVICE_PORT}"
+    networks:
+      - peraxis-net
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://localhost:${PRODUCT_SERVICE_PORT}/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 90s
+      retries: 3
+
+  order-service:
+    build:
+      context: services
+      dockerfile: order-service/Dockerfile
+    container_name: peraxis-order-service
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "${ORDER_SERVICE_PORT}:${ORDER_SERVICE_PORT}"
+    networks:
+      - peraxis-net
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://localhost:${ORDER_SERVICE_PORT}/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 90s
+      retries: 3
+
+  payment-service:
+    build:
+      context: services
+      dockerfile: payment-service/Dockerfile
+    container_name: peraxis-payment-service
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "${PAYMENT_SERVICE_PORT}:${PAYMENT_SERVICE_PORT}"
+    networks:
+      - peraxis-net
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://localhost:${PAYMENT_SERVICE_PORT}/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 90s
+      retries: 3
+
+  notification-service:
+    build:
+      context: services
+      dockerfile: notification-service/Dockerfile
+    container_name: peraxis-notification-service
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "${NOTIFICATION_SERVICE_PORT}:${NOTIFICATION_SERVICE_PORT}"
+    networks:
+      - peraxis-net
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://localhost:${NOTIFICATION_SERVICE_PORT}/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 90s
+      retries: 3
+
+  admin-service:
+    build:
+      context: services
+      dockerfile: admin-service/Dockerfile
+    container_name: peraxis-admin-service
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "${ADMIN_SERVICE_PORT}:${ADMIN_SERVICE_PORT}"
+    networks:
+      - peraxis-net
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://localhost:${ADMIN_SERVICE_PORT}/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 90s
+      retries: 3
+
+  search-service:
+    build:
+      context: services
+      dockerfile: search-service/Dockerfile
+    container_name: peraxis-search-service
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "${SEARCH_SERVICE_PORT}:${SEARCH_SERVICE_PORT}"
+    networks:
+      - peraxis-net
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://localhost:${SEARCH_SERVICE_PORT}/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 90s
+      retries: 3
+
+  inventory-service:
+    build:
+      context: services
+      dockerfile: inventory-service/Dockerfile
+    container_name: peraxis-inventory-service
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "${INVENTORY_SERVICE_PORT}:${INVENTORY_SERVICE_PORT}"
+    networks:
+      - peraxis-net
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://localhost:${INVENTORY_SERVICE_PORT}/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 90s
+      retries: 3
+
+  user-service:
+    build:
+      context: services
+      dockerfile: user-service/Dockerfile
+    container_name: peraxis-user-service
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "${USER_SERVICE_PORT}:${USER_SERVICE_PORT}"
+    networks:
+      - peraxis-net
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://localhost:${USER_SERVICE_PORT}/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 90s
+      retries: 3
+
+
+  # ═══════════════════════════════════════════════════════════
+  #   FRONTEND WEB APPS
+  # ═══════════════════════════════════════════════════════════
+
+  storefront:
+    build:
+      context: frontend/storefront
+    container_name: peraxis-storefront
+    restart: unless-stopped
+    ports:
+      - "${STOREFRONT_PORT}:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://api-gateway:${API_GATEWAY_PORT}
+    depends_on:
+      - api-gateway
+    networks:
+      - peraxis-net
+
+  customer-app:
+    build:
+      context: frontend/app
+    container_name: peraxis-app
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_APP_PORT}:80"
+    depends_on:
+      - api-gateway
+    networks:
+      - peraxis-net
+
+  admin-app:
+    build:
+      context: admin
+    container_name: peraxis-admin
+    restart: unless-stopped
+    ports:
+      - "${ADMIN_APP_PORT}:80"
+    depends_on:
+      - api-gateway
+    networks:
+      - peraxis-net

@@ -1,0 +1,141 @@
+# ============================================================
+# Peraxis Monorepo — .gitignore
+# Covers: Java/Maven, Node.js, Python, Docker, and IDE files
+# ============================================================
+
+# ─── Java / Maven ────────────────────────────────────────────
+target/
+*.class
+*.jar
+*.war
+*.ear
+*.log
+.mvn/wrapper/maven-wrapper.jar
+!.mvn/wrapper/maven-wrapper.properties
+hs_err_pid*
+
+# ─── Gradle (if ever used) ───────────────────────────────────
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# ─── Node.js / npm / pnpm ────────────────────────────────────
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pnpm-store/
+.npm/
+.yarn/
+dist/
+.next/
+.nuxt/
+.output/
+.cache/
+.parcel-cache/
+.turbo/
+
+# ─── Python ──────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+.Python
+env/
+venv/
+.venv/
+ENV/
+env.bak/
+venv.bak/
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+pip-log.txt
+pip-delete-this-directory.txt
+.tox/
+.nox/
+.hypothesis/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+coverage.xml
+*.cover
+
+# ─── Environment & Secrets ───────────────────────────────────
+.env
+.env.local
+.env.*.local
+.env.development
+.env.production
+.env.staging
+*.secret
+secrets/
+
+# ─── Docker ──────────────────────────────────────────────────
+# Keep docker-compose.yml, ignore overrides with local secrets
+docker-compose.override.yml
+
+# ─── IDE: IntelliJ IDEA / JetBrains ─────────────────────────
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+.idea_modules/
+
+# ─── IDE: VS Code ────────────────────────────────────────────
+.vscode/
+*.code-workspace
+
+# ─── IDE: Eclipse ────────────────────────────────────────────
+.classpath
+.project
+.settings/
+bin/
+
+# ─── IDE: NetBeans ───────────────────────────────────────────
+nbproject/private/
+nbbuild/
+nbdist/
+*.nbm
+
+# ─── macOS ───────────────────────────────────────────────────
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# ─── Windows ─────────────────────────────────────────────────
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# ─── Linux ───────────────────────────────────────────────────
+*~
+
+# ─── Logs ────────────────────────────────────────────────────
+logs/
+*.log
+*.log.*
+
+# ─── Test reports ────────────────────────────────────────────
+coverage/
+test-results/
+surefire-reports/
+
+# ─── Misc ────────────────────────────────────────────────────
+*.swp
+*.swo
+*.bak
+*.tmp
+*.temp
+.turbo/

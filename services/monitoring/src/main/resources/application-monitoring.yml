@@ -1,0 +1,61 @@
+# ============================================================
+# application-monitoring.yml — Shared monitoring config snippet
+# Include in every Spring Boot service's application.yml via:
+#   spring.profiles.include: monitoring
+# OR copy<->paste the relevant sections directly.
+# ============================================================
+
+# ── Actuator ──────────────────────────────────────────────────────────────────
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics,loggers
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: always
+      show-components: always
+    prometheus:
+      enabled: true
+  health:
+    defaults:
+      enabled: true
+  metrics:
+    tags:
+      # Override 'service' per service: management.metrics.tags.service=order-service
+      service: ${spring.application.name}
+      env:     ${APP_ENV:development}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      slo:
+        http.server.requests: 50ms, 100ms, 500ms, 1s
+
+# ── Sentry ────────────────────────────────────────────────────────────────────
+sentry:
+  dsn: ${SENTRY_DSN:}
+  environment: ${APP_ENV:development}
+  release: 1.0.0
+  traces-sample-rate: 0.1
+  send-default-pii: false
+  logging:
+    minimum-event-level: ERROR
+    minimum-breadcrumb-level: WARN
+
+# ── Kafka producer for audit.events ──────────────────────────────────────────
+# Services inherit this from their own kafka config.
+# All services publish to topic 'audit.events' via AuditEventProducer.
+kafka:
+  topics:
+    audit-events: audit.events
+
+# ── Logging (structured JSON via logback-spring.xml) ─────────────────────────
+logging:
+  level:
+    root: INFO
+    com.peraxis: INFO
+    org.springframework.security: WARN
+    org.apache.kafka: WARN
+    org.hibernate.SQL: WARN
+  # logback-spring.xml handles JSON format via logstash-logback-encoder

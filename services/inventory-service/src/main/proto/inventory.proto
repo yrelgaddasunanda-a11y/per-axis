@@ -1,0 +1,61 @@
+syntax = "proto3";
+
+package peraxis.inventory;
+
+option java_multiple_files = true;
+option java_package = "com.peraxis.inventory.grpc";
+option java_outer_classname = "InventoryServiceProto";
+
+service InventoryGrpcService {
+  rpc CheckStock     (CheckStockRequest)     returns (CheckStockResponse);
+  rpc ReserveStock   (ReserveStockRequest)   returns (ReserveStockResponse);
+  rpc ConfirmStock   (OrderIdRequest)        returns (ConfirmStockResponse);
+  rpc ReleaseStock   (OrderIdRequest)        returns (ReleaseStockResponse);
+}
+
+// ── CheckStock ─────────────────────────────────────────────────
+message CheckStockRequest {
+  string product_id  = 1;
+  string variant_id  = 2;
+  int32  quantity    = 3;
+}
+
+message CheckStockResponse {
+  bool   available       = 1;
+  int32  current_stock   = 2;
+  int32  reserved_stock  = 3;
+  int32  available_stock = 4;
+  bool   low_stock       = 5;
+  bool   out_of_stock    = 6;
+}
+
+// ── ReserveStock ───────────────────────────────────────────────
+message ReserveStockRequest {
+  string              order_id = 1;
+  repeated OrderItem  items    = 2;
+}
+
+message OrderItem {
+  string product_id = 1;
+  string variant_id = 2;
+  string sku        = 3;
+  int32  quantity   = 4;
+}
+
+message ReserveStockResponse {
+  bool   success    = 1;
+  string message    = 2;
+}
+
+// ── ConfirmStock / ReleaseStock ────────────────────────────────
+message OrderIdRequest {
+  string order_id = 1;
+}
+
+message ConfirmStockResponse {
+  bool success = 1;
+}
+
+message ReleaseStockResponse {
+  bool success = 1;
+}

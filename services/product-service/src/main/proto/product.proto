@@ -1,0 +1,65 @@
+syntax = "proto3";
+
+package com.peraxis.product.grpc;
+
+option java_multiple_files = true;
+option java_package = "com.peraxis.product.grpc";
+option java_outer_classname = "ProductProto";
+
+// ── Request / Response messages ─────────────────────────
+
+message StockCheckRequest {
+  string product_id  = 1;
+  string variant_id  = 2;  // optional
+  int32  quantity    = 3;
+}
+
+message StockCheckResponse {
+  bool  available     = 1;
+  int32 current_stock = 2;
+  string message      = 3;
+}
+
+message OrderItem {
+  string product_id = 1;
+  string variant_id = 2;
+  int32  quantity   = 3;
+}
+
+message StockReservationRequest {
+  string         order_id = 1;
+  repeated OrderItem items = 2;
+}
+
+message StockReservationResponse {
+  bool   success       = 1;
+  string reservation_id = 2;
+  string message       = 3;
+}
+
+message StockReleaseRequest {
+  string order_id     = 1;
+  repeated OrderItem items = 2;
+}
+
+message StockConfirmRequest {
+  string order_id = 1;
+}
+
+message Empty {}
+
+// ── Service definition ───────────────────────────────────
+
+service ProductService {
+  // Check if a product/variant has enough stock
+  rpc CheckStock (StockCheckRequest) returns (StockCheckResponse);
+
+  // Reserve stock when order is placed (reduces available count)
+  rpc ReserveStock (StockReservationRequest) returns (StockReservationResponse);
+
+  // Release reserved stock on order failure/cancellation
+  rpc ReleaseStock (StockReleaseRequest) returns (Empty);
+
+  // Confirm and permanently deduct stock on order completion
+  rpc ConfirmStockDeduction (StockConfirmRequest) returns (Empty);
+}

@@ -1,0 +1,146 @@
+server:
+  port: ${PRODUCT_SERVICE_PORT}
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 50MB
+
+spring:
+  application:
+    name: product-service
+
+  # ── MongoDB Atlas ──────────────────────────────────────
+  data:
+    mongodb:
+      uri: ${MONGODB_URI}
+      database: peraxis
+      auto-index-creation: true   # Ensures @Indexed/@CompoundIndex are applied
+
+    # ── Redis (Upstash) ─────────────────────────────────
+    redis:
+      url: ${REDIS_URL}           # Upstash full URL: rediss://default:xxx@host:6379
+      ssl:
+        enabled: true             # Upstash requires TLS
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 4
+          min-idle: 1
+
+  # ── Caching ───────────────────────────────────────────
+  cache:
+    type: redis
+    redis:
+      time-to-live: 600000        # Default 10 min (overridden per cache below)
+      cache-null-values: false
+
+  # ── Kafka ─────────────────────────────────────────────
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    properties:
+      security.protocol: ${KAFKA_SECURITY_PROTOCOL:PLAINTEXT}
+      sasl.mechanism: ${KAFKA_SASL_MECHANISM:PLAIN}
+      sasl.jaas.config: >
+        org.apache.kafka.common.security.plain.PlainLoginModule required
+        username="${KAFKA_SASL_USERNAME:}"
+        password="${KAFKA_SASL_PASSWORD:}";
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+      retries: 3
+      properties:
+        enable.idempotence: true
+        spring.json.add.type.headers: false
+
+# ── Cache TTL per cache name ──────────────────────────────
+cache:
+  ttl:
+    products: 600            # 10 min (seconds)
+    categories: 3600         # 1 hr
+    brands: 3600             # 1 hr
+    featured: 600
+    new-arrivals: 600
+    best-sellers: 600
+    cart: 86400              # 24 hr (fallback for Redis TTL on cart keys)
+
+# ── Cloudinary ────────────────────────────────────────────
+cloudinary:
+  cloud-name: ${CLOUDINARY_CLOUD_NAME}
+  api-key: ${CLOUDINARY_API_KEY}
+  api-secret: ${CLOUDINARY_API_SECRET}
+  folder:
+    products: peraxis/products
+    reviews: peraxis/reviews
+    categories: peraxis/categories
+    brands: peraxis/brands
+
+# ── Meilisearch ───────────────────────────────────────────
+meilisearch:
+  host: ${MEILISEARCH_HOST:http://localhost:7700}
+  api-key: ${MEILISEARCH_API_KEY:}
+  index:
+    products: products
+
+# ── JWT (validation only — secret must match auth-service) ──
+jwt:
+  secret: ${JWT_SECRET}
+
+# ── Kafka Topics ──────────────────────────────────────────
+app:
+  kafka:
+    topics:
+      product-created: product.created
+      product-updated: product.updated
+      product-deleted: product.deleted
+      product-low-stock: product.low_stock
+      product-viewed: product.viewed
+      cart-updated: cart.updated
+      cart-abandoned: cart.abandoned
+
+
+# ── gRPC server port ──────────────────────────────────────
+grpc:
+  server:
+    port: 9095
+
+# ── OpenAPI ──────────────────────────────────────────────
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+# ── Actuator ─────────────────────────────────────────────
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics,loggers,caches
+  endpoint:
+    health:
+      show-details: always
+      show-components: always
+  metrics:
+    tags:
+      service: product-service
+      env: ${APP_ENV:development}
+
+# ── Sentry ────────────────────────────────────────────────
+sentry:
+  dsn: ${SENTRY_DSN:}
+  environment: ${APP_ENV:development}
+  traces-sample-rate: 0.1
+  send-default-pii: false
+  logging:
+    minimum-event-level: ERROR
+    minimum-breadcrumb-level: WARN
+
+# ── Logging ──────────────────────────────────────────────
+logging:
+  level:
+    com.peraxis.product: INFO
+    org.springframework.data.mongodb: WARN
+  # logback-spring.xml handles JSON format
+

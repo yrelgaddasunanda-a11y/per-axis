@@ -1,0 +1,217 @@
+{
+  "__inputs": [
+    {
+      "name": "DS_PROMETHEUS",
+      "label": "Prometheus",
+      "description": "Per-axis Prometheus datasource",
+      "type": "datasource",
+      "pluginId": "prometheus",
+      "pluginName": "Prometheus"
+    }
+  ],
+  "__requires": [
+    { "type": "grafana",    "id": "grafana",    "name": "Grafana",    "version": "10.0.0" },
+    { "type": "datasource", "id": "prometheus", "name": "Prometheus", "version": "1.0.0" },
+    { "type": "panel",      "id": "timeseries", "name": "Time series","version": "" },
+    { "type": "panel",      "id": "stat",       "name": "Stat",       "version": "" },
+    { "type": "panel",      "id": "gauge",      "name": "Gauge",      "version": "" },
+    { "type": "panel",      "id": "table",      "name": "Table",      "version": "" }
+  ],
+  "annotations": { "list": [] },
+  "description": "Per-axis microservices monitoring — HTTP metrics, JVM, business gauges, error rates",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "id": 100,
+      "title": "🌐 HTTP Traffic",
+      "type": "row"
+    },
+    {
+      "datasource": { "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "palette-classic" }, "unit": "reqps" },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 1 },
+      "id": 1,
+      "options": { "legend": { "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "targets": [
+        {
+          "expr": "sum(rate(http_server_requests_seconds_count{job=\"peraxis\"}[5m])) by (service)",
+          "legendFormat": "{{service}}"
+        }
+      ],
+      "title": "HTTP Request Rate (req/s) by Service",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 1 },
+      "id": 2,
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket{job=\"peraxis\"}[5m])) by (le, service))",
+          "legendFormat": "p95 {{service}}"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum(rate(http_server_requests_seconds_bucket{job=\"peraxis\"}[5m])) by (le, service))",
+          "legendFormat": "p99 {{service}}"
+        }
+      ],
+      "title": "HTTP Latency p95 / p99",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": { "defaults": { "unit": "percentunit", "max": 1 }, "overrides": [] },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 9 },
+      "id": 3,
+      "targets": [
+        {
+          "expr": "sum(rate(http_server_requests_seconds_count{job=\"peraxis\", status=~\"5..\"}[5m])) by (service) / sum(rate(http_server_requests_seconds_count{job=\"peraxis\"}[5m])) by (service)",
+          "legendFormat": "{{service}}"
+        }
+      ],
+      "title": "HTTP Error Rate (5xx)",
+      "type": "timeseries"
+    },
+
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 17 },
+      "id": 101,
+      "title": "☕ JVM Health",
+      "type": "row"
+    },
+    {
+      "datasource": { "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": { "defaults": { "unit": "bytes" }, "overrides": [] },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 18 },
+      "id": 4,
+      "targets": [
+        {
+          "expr": "jvm_memory_used_bytes{area=\"heap\", job=\"peraxis\"}",
+          "legendFormat": "{{service}} heap used"
+        },
+        {
+          "expr": "jvm_memory_max_bytes{area=\"heap\", job=\"peraxis\"}",
+          "legendFormat": "{{service}} heap max"
+        }
+      ],
+      "title": "JVM Heap Memory",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 18 },
+      "id": 5,
+      "targets": [
+        {
+          "expr": "jvm_threads_live_threads{job=\"peraxis\"}",
+          "legendFormat": "{{service}} live threads"
+        }
+      ],
+      "title": "JVM Live Threads",
+      "type": "timeseries"
+    },
+
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 26 },
+      "id": 102,
+      "title": "💼 Business Metrics (SLIs)",
+      "type": "row"
+    },
+    {
+      "datasource": { "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{"color":"green","value":null},{"color":"yellow","value":50},{"color":"red","value":200}] }, "unit": "short" }, "overrides": [] },
+      "gridPos": { "h": 5, "w": 4, "x": 0, "y": 27 },
+      "id": 6,
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "targets": [{ "expr": "peraxis_active_carts", "legendFormat": "Active Carts" }],
+      "title": "Active Carts",
+      "type": "stat"
+    },
+    {
+      "datasource": { "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{"color":"green","value":null},{"color":"yellow","value":100},{"color":"red","value":500}] }, "unit": "short" }, "overrides": [] },
+      "gridPos": { "h": 5, "w": 4, "x": 4, "y": 27 },
+      "id": 7,
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "targets": [{ "expr": "peraxis_pending_orders", "legendFormat": "Pending Orders" }],
+      "title": "Pending Orders",
+      "type": "stat"
+    },
+    {
+      "datasource": { "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "gridPos": { "h": 5, "w": 4, "x": 8, "y": 27 },
+      "id": 8,
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "targets": [{ "expr": "peraxis_recommendation_cache_hits / (peraxis_recommendation_cache_hits + peraxis_recommendation_cache_misses)", "legendFormat": "Cache Hit Rate" }],
+      "title": "Recommendation Cache Hit Rate",
+      "type": "stat"
+    },
+    {
+      "datasource": { "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "gridPos": { "h": 5, "w": 4, "x": 12, "y": 27 },
+      "id": 9,
+      "targets": [{ "expr": "increase(peraxis_payments_success_total[24h])", "legendFormat": "Payments (24h)" }],
+      "title": "Successful Payments (24h)",
+      "type": "stat"
+    },
+    {
+      "datasource": { "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{"color":"green","value":null},{"color":"red","value":1}] }, "unit": "short" }, "overrides": [] },
+      "gridPos": { "h": 5, "w": 4, "x": 16, "y": 27 },
+      "id": 10,
+      "targets": [{ "expr": "increase(peraxis_payments_failure_total[24h])", "legendFormat": "Failures (24h)" }],
+      "title": "Failed Payments (24h)",
+      "type": "stat"
+    },
+    {
+      "datasource": { "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "gridPos": { "h": 5, "w": 4, "x": 20, "y": 27 },
+      "id": 11,
+      "targets": [{ "expr": "peraxis_open_support_tickets", "legendFormat": "Open Tickets" }],
+      "title": "Open Support Tickets",
+      "type": "stat"
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 38,
+  "tags": ["peraxis", "microservices", "monitoring"],
+  "templating": {
+    "list": [
+      {
+        "current": {},
+        "datasource": { "uid": "${DS_PROMETHEUS}" },
+        "definition": "label_values(http_server_requests_seconds_count, service)",
+        "name": "service",
+        "label": "Service",
+        "multi": true,
+        "options": [],
+        "query": { "query": "label_values(http_server_requests_seconds_count, service)", "refId": "A" },
+        "sort": 1,
+        "type": "query"
+      }
+    ]
+  },
+  "time": { "from": "now-3h", "to": "now" },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Per-axis Microservices Dashboard",
+  "uid": "peraxis-monitoring",
+  "version": 1
+}

@@ -1,0 +1,135 @@
+server:
+  port: ${USER_SERVICE_PORT}
+
+spring:
+  application:
+    name: user-service
+
+  # ── PostgreSQL (Supabase) ─────────────────────────────────
+  datasource:
+    url: ${DB_JDBC_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  jpa:
+    hibernate:
+      ddl-auto: none
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+
+  # ── Redis ─────────────────────────────────────────────────
+  data:
+    redis:
+      url: ${REDIS_URL}
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 4
+          min-idle: 1
+
+  cache:
+    type: redis
+    redis:
+      time-to-live: 300000       # 5 min default
+      cache-null-values: false
+
+  # ── Kafka ─────────────────────────────────────────────────
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    properties:
+      security.protocol: ${KAFKA_SECURITY_PROTOCOL:PLAINTEXT}
+      sasl.mechanism: ${KAFKA_SASL_MECHANISM:PLAIN}
+      sasl.jaas.config: >
+        org.apache.kafka.common.security.plain.PlainLoginModule required
+        username="${KAFKA_SASL_USERNAME:}"
+        password="${KAFKA_SASL_PASSWORD:}";
+    consumer:
+      group-id: user-service-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.peraxis.*"
+        spring.json.use.type.headers: false
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+      retries: 3
+      properties:
+        spring.json.add.type.headers: false
+
+# ── Kafka Topics ─────────────────────────────────────────────
+app:
+  kafka:
+    topics:
+      user-registered: user.registered
+      user-verified: user.verified
+      user-updated: user.updated
+
+
+# ── JWT (validation only — secret must match auth-service) ───
+jwt:
+  secret: ${JWT_SECRET:peraxis-super-secret-key-change-in-production}
+
+# ── Cloudinary ────────────────────────────────────────────────
+cloudinary:
+  cloud-name: ${CLOUDINARY_CLOUD_NAME}
+  api-key: ${CLOUDINARY_API_KEY}
+  api-secret: ${CLOUDINARY_API_SECRET}
+  folder: peraxis/avatars
+
+# ── gRPC Server ───────────────────────────────────────────────
+grpc:
+  server:
+    port: 9096
+    security:
+      enabled: false
+
+# ── OpenAPI ───────────────────────────────────────────────────
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+# ── Actuator ─────────────────────────────────────────────────
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics,loggers
+  endpoint:
+    health:
+      show-details: always
+      show-components: always
+  metrics:
+    tags:
+      service: user-service
+      env: ${APP_ENV:development}
+
+# ── Sentry ────────────────────────────────────────────────────
+sentry:
+  dsn: ${SENTRY_DSN:}
+  environment: ${APP_ENV:development}
+  traces-sample-rate: 0.1
+  send-default-pii: false
+  logging:
+    minimum-event-level: ERROR
+    minimum-breadcrumb-level: WARN
+
+# ── Logging ───────────────────────────────────────────────────
+logging:
+  level:
+    com.peraxis.user: INFO
+    org.springframework.security: WARN

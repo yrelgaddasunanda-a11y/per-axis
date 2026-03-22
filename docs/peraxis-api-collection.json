@@ -1,0 +1,554 @@
+{
+  "info": {
+    "name": "Peraxis API Collection",
+    "description": "Complete Per-axis e-commerce platform API collection. Import into Postman or Bruno.\n\nEnvironment variables required:\n- base_url: http://localhost:8080\n- access_token: (set after login)\n- refresh_token: (set after login)\n- order_id: (set after order creation)",
+    "version": "1.0.0",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url",      "value": "http://localhost:8080",  "type": "string" },
+    { "key": "access_token",  "value": "",                       "type": "string" },
+    { "key": "refresh_token", "value": "",                       "type": "string" },
+    { "key": "order_id",      "value": "",                       "type": "string" },
+    { "key": "product_id",    "value": "",                       "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "🔐 Auth",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/auth/register" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"John Shopper\",\n  \"email\": \"john@example.com\",\n  \"password\": \"SecurePass@123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Has userId', () => pm.expect(pm.response.json().userId).to.not.be.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/auth/login" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"john@example.com\",\n  \"password\": \"SecurePass@123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.environment.set('access_token', body.accessToken);",
+                  "pm.environment.set('refresh_token', body.refreshToken);",
+                  "pm.test('Has tokens', () => {",
+                  "  pm.expect(body.accessToken).to.not.be.empty;",
+                  "  pm.expect(body.refreshToken).to.not.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify Email",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/auth/verify-email?token={{verification_token}}" }
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/auth/refresh-token" },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"refreshToken\": \"{{refresh_token}}\" }"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.environment.set('access_token', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Forgot Password",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/auth/forgot-password" },
+            "body": { "mode": "raw", "raw": "{ \"email\": \"john@example.com\" }" }
+          }
+        },
+        {
+          "name": "Reset Password",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/auth/reset-password" },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"token\": \"{{reset_token}}\", \"newPassword\": \"NewSecure@456\" }"
+            }
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": { "raw": "{{base_url}}/api/auth/logout" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "👤 User Profile",
+      "item": [
+        {
+          "name": "Get My Profile",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": { "raw": "{{base_url}}/api/users/me" }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has email', () => pm.expect(pm.response.json().email).to.not.be.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/api/users/me" },
+            "body": { "mode": "raw", "raw": "{ \"name\": \"John Updated\", \"phone\": \"+919876543210\" }" }
+          }
+        },
+        {
+          "name": "Get My Stats",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": { "raw": "{{base_url}}/api/users/me/stats" }
+          }
+        },
+        {
+          "name": "Get My Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": { "raw": "{{base_url}}/api/users/me/dashboard" }
+          }
+        },
+        {
+          "name": "Add Address",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/api/users/me/addresses" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"label\": \"Home\",\n  \"fullName\": \"John Shopper\",\n  \"phone\": \"+919876543210\",\n  \"addressLine1\": \"123 Main Street\",\n  \"city\": \"Bangalore\",\n  \"state\": \"Karnataka\",\n  \"postalCode\": \"560001\",\n  \"country\": \"IN\",\n  \"isDefault\": true\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "📦 Products",
+      "item": [
+        {
+          "name": "List Products",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/products?page=0&size=20&sort=createdAt,desc",
+              "query": [
+                { "key": "page",  "value": "0" },
+                { "key": "size",  "value": "20" },
+                { "key": "sort",  "value": "createdAt,desc" },
+                { "key": "category", "value": "", "disabled": true },
+                { "key": "minPrice", "value": "", "disabled": true },
+                { "key": "maxPrice", "value": "", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Product by Slug",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/products/wireless-headphones-pro" }
+          }
+        },
+        {
+          "name": "Search Products",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/search?q=headphones&category=electronics&minPrice=500&maxPrice=5000",
+              "query": [
+                { "key": "q", "value": "headphones" },
+                { "key": "category", "value": "electronics" },
+                { "key": "minPrice", "value": "500" },
+                { "key": "maxPrice", "value": "5000" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Admin — Create Product",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/api/products" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Wireless Headphones Pro\",\n  \"slug\": \"wireless-headphones-pro\",\n  \"description\": \"Premium wireless headphones with ANC\",\n  \"basePrice\": 2999.00,\n  \"categoryId\": \"electronics\",\n  \"brand\": \"SoundMax\",\n  \"tags\": [\"headphones\", \"wireless\", \"anc\"]\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "🛒 Cart",
+      "item": [
+        {
+          "name": "Get Cart",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": { "raw": "{{base_url}}/api/cart" }
+          }
+        },
+        {
+          "name": "Add to Cart",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/api/cart/items" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": \"{{product_id}}\",\n  \"variantId\": \"variant-001\",\n  \"quantity\": 2\n}"
+            }
+          }
+        },
+        {
+          "name": "Update Cart Item",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/api/cart/items/{{product_id}}" },
+            "body": { "mode": "raw", "raw": "{ \"quantity\": 3 }" }
+          }
+        },
+        {
+          "name": "Remove from Cart",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": { "raw": "{{base_url}}/api/cart/items/{{product_id}}" }
+          }
+        },
+        {
+          "name": "Clear Cart",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": { "raw": "{{base_url}}/api/cart" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "📋 Orders",
+      "item": [
+        {
+          "name": "Create Order",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/api/orders" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"addressId\": 1,\n  \"items\": [\n    {\n      \"productId\": \"prod-001\",\n      \"variantId\": \"var-001\",\n      \"sku\": \"SKU-001\",\n      \"quantity\": 2,\n      \"unitPrice\": 1999.99\n    }\n  ],\n  \"couponCode\": \"\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "pm.environment.set('order_id', pm.response.json().orderId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Order",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": { "raw": "{{base_url}}/api/orders/{{order_id}}" }
+          }
+        },
+        {
+          "name": "List My Orders",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/orders?page=0&size=10",
+              "query": [{ "key": "page", "value": "0" }, { "key": "size", "value": "10" }]
+            }
+          }
+        },
+        {
+          "name": "Cancel Order",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": { "raw": "{{base_url}}/api/orders/{{order_id}}/cancel" }
+          }
+        },
+        {
+          "name": "Initiate Payment",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": { "raw": "{{base_url}}/api/orders/{{order_id}}/initiate-payment" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "💳 Payments",
+      "item": [
+        {
+          "name": "Verify Payment Signature",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/api/payments/verify" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"razorpayOrderId\": \"order_XXX\",\n  \"razorpayPaymentId\": \"pay_XXX\",\n  \"razorpaySignature\": \"<hmac-sha256-signature>\",\n  \"orderId\": \"{{order_id}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Simulate Webhook (payment.captured)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",           "value": "application/json" },
+              { "key": "X-Razorpay-Signature",   "value": "<webhook-hmac-signature>" }
+            ],
+            "url": { "raw": "{{base_url}}/api/payments/webhook" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event\": \"payment.captured\",\n  \"payload\": {\n    \"payment\": {\n      \"entity\": {\n        \"id\": \"pay_test001\",\n        \"order_id\": \"order_rzp001\",\n        \"amount\": 399900,\n        \"currency\": \"INR\",\n        \"status\": \"captured\",\n        \"notes\": { \"peraxisOrderId\": \"{{order_id}}\" }\n      }\n    }\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Payment by Order",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": { "raw": "{{base_url}}/api/payments/order/{{order_id}}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "🔧 Admin",
+      "item": [
+        {
+          "name": "Inventory — All Stock",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin/inventory" }
+          }
+        },
+        {
+          "name": "Inventory — Low Stock",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin/inventory/low-stock" }
+          }
+        },
+        {
+          "name": "Inventory — Update Stock",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/api/admin/inventory/prod-001/var-001" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 100,\n  \"note\": \"Restocked from warehouse\",\n  \"lowStockThreshold\": 10\n}"
+            }
+          }
+        },
+        {
+          "name": "Admin — List All Orders",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/admin/orders?page=0&size=20&status=PENDING",
+              "query": [
+                { "key": "page",   "value": "0" },
+                { "key": "size",   "value": "20" },
+                { "key": "status", "value": "PENDING" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Admin — Ban User",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin/users/{{user_id}}/ban" }
+          }
+        },
+        {
+          "name": "Admin — Analytics Overview",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": { "raw": "{{base_url}}/api/admin/analytics/overview" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "🤖 AI Services",
+      "item": [
+        {
+          "name": "Chatbot — Send Message",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "http://localhost:8091/chat" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"What headphones do you recommend under ₹3000?\",\n  \"userId\": \"user-001\",\n  \"sessionId\": \"session-abc123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Recommendations by Product",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:8090/recommendations/product?productId=prod-001&limit=6",
+              "query": [
+                { "key": "productId", "value": "prod-001" },
+                { "key": "limit",     "value": "6" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Smart Search",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "http://localhost:8092/search" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"noise cancelling headphones for travel\",\n  \"limit\": 10,\n  \"filters\": { \"minPrice\": 1000, \"maxPrice\": 10000 }\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "❤️ Health Checks",
+      "item": [
+        { "name": "API Gateway",        "request": { "method": "GET", "url": { "raw": "http://localhost:8080/actuator/health" } } },
+        { "name": "Auth Service",       "request": { "method": "GET", "url": { "raw": "http://localhost:8081/actuator/health" } } },
+        { "name": "Product Service",    "request": { "method": "GET", "url": { "raw": "http://localhost:8082/actuator/health" } } },
+        { "name": "Order Service",      "request": { "method": "GET", "url": { "raw": "http://localhost:8083/actuator/health" } } },
+        { "name": "Payment Service",    "request": { "method": "GET", "url": { "raw": "http://localhost:8084/actuator/health" } } },
+        { "name": "Notification Svc",   "request": { "method": "GET", "url": { "raw": "http://localhost:8085/actuator/health" } } },
+        { "name": "User Service",       "request": { "method": "GET", "url": { "raw": "http://localhost:8086/actuator/health" } } },
+        { "name": "Admin Service",      "request": { "method": "GET", "url": { "raw": "http://localhost:8087/actuator/health" } } },
+        { "name": "Search Service",     "request": { "method": "GET", "url": { "raw": "http://localhost:8088/actuator/health" } } },
+        { "name": "Inventory Service",  "request": { "method": "GET", "url": { "raw": "http://localhost:8089/actuator/health" } } },
+        { "name": "Recommendation AI",  "request": { "method": "GET", "url": { "raw": "http://localhost:8090/health" } } },
+        { "name": "Chatbot AI",         "request": { "method": "GET", "url": { "raw": "http://localhost:8091/health" } } },
+        { "name": "Smart Search AI",    "request": { "method": "GET", "url": { "raw": "http://localhost:8092/health" } } }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+syntax = "proto3";
+
+package peraxis.user;
+
+option java_multiple_files = true;
+option java_package = "com.peraxis.user.grpc";
+option java_outer_classname = "UserServiceProto";
+
+service UserGrpcService {
+  rpc GetUserById (GetUserRequest)     returns (UserResponse);
+  rpc GetAddressById (GetAddressRequest) returns (AddressResponse);
+}
+
+message GetUserRequest {
+  string user_id = 1;
+}
+
+message UserResponse {
+  string user_id   = 1;
+  string email     = 2;
+  string name      = 3;
+  string phone     = 4;
+  string avatar_url = 5;
+  bool   email_verified = 6;
+  bool   found     = 7;   // false if user does not exist
+}
+
+message GetAddressRequest {
+  string address_id = 1;
+  string user_id    = 2;   // optional — for ownership validation
+}
+
+message AddressResponse {
+  string address_id    = 1;
+  string full_name     = 2;
+  string phone         = 3;
+  string address_line1 = 4;
+  string address_line2 = 5;
+  string city          = 6;
+  string state         = 7;
+  string postal_code   = 8;
+  string country       = 9;
+  bool   is_default    = 10;
+  bool   found         = 11;
+}

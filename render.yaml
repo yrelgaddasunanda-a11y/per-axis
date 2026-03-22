@@ -1,0 +1,389 @@
+# =============================================================================
+#  render.yaml — Render Infrastructure as Code (IaC)
+#  Defines all Per-axis backend services for deployment on Render.
+#  Ref: https://render.com/docs/infrastructure-as-code
+# =============================================================================
+
+services:
+  # ─── API Gateway ─────────────────────────────────────────────
+  - type: web
+    name: peraxis-api-gateway
+    runtime: image
+    image:
+      url: docker.io/${DOCKER_USERNAME}/peraxis-api-gateway:latest
+    plan: free
+    region: oregon
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: production
+      - key: SERVER_PORT
+        value: "8080"
+      - key: AUTH_SERVICE_URL
+        value: https://peraxis-auth-service.onrender.com
+      - key: PRODUCT_SERVICE_URL
+        value: https://peraxis-product-service.onrender.com
+      - key: ORDER_SERVICE_URL
+        value: https://peraxis-order-service.onrender.com
+      - key: PAYMENT_SERVICE_URL
+        value: https://peraxis-payment-service.onrender.com
+      - key: NOTIFICATION_SERVICE_URL
+        value: https://peraxis-notification-service.onrender.com
+      - key: USER_SERVICE_URL
+        value: https://peraxis-user-service.onrender.com
+      - key: ADMIN_SERVICE_URL
+        value: https://peraxis-admin-service.onrender.com
+      - key: SEARCH_SERVICE_URL
+        value: https://peraxis-search-service.onrender.com
+      - key: INVENTORY_SERVICE_URL
+        value: https://peraxis-inventory-service.onrender.com
+      - key: JWT_SECRET
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+      - key: APP_ENV
+        value: production
+
+  # ─── Auth Service ─────────────────────────────────────────────
+  - type: web
+    name: peraxis-auth-service
+    runtime: image
+    image:
+      url: docker.io/${DOCKER_USERNAME}/peraxis-auth-service:latest
+    plan: free
+    region: oregon
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: production
+      - key: SERVER_PORT
+        value: "8081"
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_EXPIRATION_MS
+        value: "900000"
+      - key: JWT_REFRESH_EXPIRATION_MS
+        value: "604800000"
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_REDIRECT_URI
+        value: https://api.peraxis.vaddinaveenkumar.dev/api/auth/oauth2/callback/google
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        value: noreply@peraxis.vaddinaveenkumar.dev
+      - key: FRONTEND_URL
+        value: https://peraxis.vaddinaveenkumar.dev
+      - key: KAFKA_BOOTSTRAP_SERVERS
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+      - key: APP_ENV
+        value: production
+
+  # ─── Product Service ──────────────────────────────────────────
+  - type: web
+    name: peraxis-product-service
+    runtime: image
+    image:
+      url: docker.io/${DOCKER_USERNAME}/peraxis-product-service:latest
+    plan: free
+    region: oregon
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: production
+      - key: SERVER_PORT
+        value: "8082"
+      - key: MONGODB_URI
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: KAFKA_BOOTSTRAP_SERVERS
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: MEILISEARCH_HOST
+        sync: false
+      - key: MEILISEARCH_API_KEY
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+      - key: APP_ENV
+        value: production
+
+  # ─── Order Service ────────────────────────────────────────────
+  - type: web
+    name: peraxis-order-service
+    runtime: image
+    image:
+      url: docker.io/${DOCKER_USERNAME}/peraxis-order-service:latest
+    plan: free
+    region: oregon
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: production
+      - key: SERVER_PORT
+        value: "8083"
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: KAFKA_BOOTSTRAP_SERVERS
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+      - key: APP_ENV
+        value: production
+
+  # ─── Payment Service ──────────────────────────────────────────
+  - type: web
+    name: peraxis-payment-service
+    runtime: image
+    image:
+      url: docker.io/${DOCKER_USERNAME}/peraxis-payment-service:latest
+    plan: free
+    region: oregon
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: production
+      - key: SERVER_PORT
+        value: "8084"
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      - key: KAFKA_BOOTSTRAP_SERVERS
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+      - key: APP_ENV
+        value: production
+
+  # ─── Notification Service ─────────────────────────────────────
+  - type: web
+    name: peraxis-notification-service
+    runtime: image
+    image:
+      url: docker.io/${DOCKER_USERNAME}/peraxis-notification-service:latest
+    plan: free
+    region: oregon
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: production
+      - key: SERVER_PORT
+        value: "8085"
+      - key: KAFKA_BOOTSTRAP_SERVERS
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        value: noreply@peraxis.vaddinaveenkumar.dev
+      - key: MONGODB_URI
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+      - key: APP_ENV
+        value: production
+
+  # ─── User Service ─────────────────────────────────────────────
+  - type: web
+    name: peraxis-user-service
+    runtime: image
+    image:
+      url: docker.io/${DOCKER_USERNAME}/peraxis-user-service:latest
+    plan: free
+    region: oregon
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: production
+      - key: SERVER_PORT
+        value: "8086"
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: KAFKA_BOOTSTRAP_SERVERS
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+      - key: APP_ENV
+        value: production
+
+  # ─── Admin Service ────────────────────────────────────────────
+  - type: web
+    name: peraxis-admin-service
+    runtime: image
+    image:
+      url: docker.io/${DOCKER_USERNAME}/peraxis-admin-service:latest
+    plan: free
+    region: oregon
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: production
+      - key: SERVER_PORT
+        value: "8087"
+      - key: DATABASE_URL
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: KAFKA_BOOTSTRAP_SERVERS
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+      - key: APP_ENV
+        value: production
+
+  # ─── Search Service ───────────────────────────────────────────
+  - type: web
+    name: peraxis-search-service
+    runtime: image
+    image:
+      url: docker.io/${DOCKER_USERNAME}/peraxis-search-service:latest
+    plan: free
+    region: oregon
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: production
+      - key: SERVER_PORT
+        value: "8088"
+      - key: MEILISEARCH_HOST
+        sync: false
+      - key: MEILISEARCH_API_KEY
+        sync: false
+      - key: KAFKA_BOOTSTRAP_SERVERS
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+      - key: APP_ENV
+        value: production
+
+  # ─── Inventory Service ────────────────────────────────────────
+  - type: web
+    name: peraxis-inventory-service
+    runtime: image
+    image:
+      url: docker.io/${DOCKER_USERNAME}/peraxis-inventory-service:latest
+    plan: free
+    region: oregon
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: production
+      - key: SERVER_PORT
+        value: "8089"
+      - key: DATABASE_URL
+        sync: false
+      - key: KAFKA_BOOTSTRAP_SERVERS
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+      - key: APP_ENV
+        value: production
+
+  # ─── Recommendation AI Service ────────────────────────────────
+  - type: web
+    name: peraxis-recommendation
+    runtime: image
+    image:
+      url: docker.io/${DOCKER_USERNAME}/peraxis-recommendation:latest
+    plan: free
+    region: oregon
+    healthCheckPath: /health
+    envVars:
+      - key: MONGODB_URI
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: KAFKA_BOOTSTRAP_SERVERS
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+      - key: APP_ENV
+        value: production
+      - key: PORT
+        value: "8090"
+
+  # ─── Chatbot AI Service ───────────────────────────────────────
+  - type: web
+    name: peraxis-chatbot
+    runtime: image
+    image:
+      url: docker.io/${DOCKER_USERNAME}/peraxis-chatbot:latest
+    plan: free
+    region: oregon
+    healthCheckPath: /health
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+      - key: APP_ENV
+        value: production
+      - key: PORT
+        value: "8091"
+
+  # ─── Smart Search AI Service ──────────────────────────────────
+  - type: web
+    name: peraxis-smart-search
+    runtime: image
+    image:
+      url: docker.io/${DOCKER_USERNAME}/peraxis-smart-search:latest
+    plan: free
+    region: oregon
+    healthCheckPath: /health
+    envVars:
+      - key: MONGODB_URI
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: MEILISEARCH_HOST
+        sync: false
+      - key: MEILISEARCH_API_KEY
+        sync: false
+      - key: KAFKA_BOOTSTRAP_SERVERS
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+      - key: APP_ENV
+        value: production
+      - key: PORT
+        value: "8092"

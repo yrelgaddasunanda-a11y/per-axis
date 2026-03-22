@@ -1,0 +1,146 @@
+server:
+  port: ${AUTH_SERVICE_PORT}
+
+spring:
+  application:
+    name: auth-service
+
+  # ── PostgreSQL (Supabase) ──────────────────────────────
+  datasource:
+    url: ${DB_JDBC_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
+      connection-timeout: 30000
+      max-lifetime: 1800000
+
+  jpa:
+    hibernate:
+      ddl-auto: update            # Creates/updates tables from JPA entities (dev mode)
+                                  # Switch to 'validate' once Flyway SQL migrations exist
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+        default_schema: public
+
+  # ── Flyway ────────────────────────────────────────────
+  flyway:
+    enabled: false               # Disabled until SQL migration files are created
+                                 # (db/migration/V1__init.sql doesn't exist yet)
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+  # ── Email via Resend SMTP ─────────────────────────────
+  mail:
+    host: smtp.resend.com
+    port: 465
+    username: resend
+    password: ${RESEND_API_KEY}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          ssl:
+            enable: true
+          starttls:
+            enable: false   # Resend uses implicit SSL on 465, not STARTTLS
+
+  # ── Kafka ─────────────────────────────────────────────
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    properties:
+      security.protocol: ${KAFKA_SECURITY_PROTOCOL:PLAINTEXT}
+      sasl.mechanism: ${KAFKA_SASL_MECHANISM:PLAIN}
+      sasl.jaas.config: >
+        org.apache.kafka.common.security.plain.PlainLoginModule required
+        username="${KAFKA_SASL_USERNAME:}"
+        password="${KAFKA_SASL_PASSWORD:}";
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+      retries: 3
+      properties:
+        enable.idempotence: true
+        spring.json.add.type.headers: false
+
+  # ── OAuth2 (Google) ───────────────────────────────────
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID}
+            client-secret: ${GOOGLE_CLIENT_SECRET}
+            scope: openid, email, profile
+
+# ── JWT ───────────────────────────────────────────────────
+jwt:
+  secret: ${JWT_SECRET}
+  access-token-expiry-ms: 900000        # 15 minutes
+  refresh-token-expiry-ms: 604800000    # 7 days
+
+# ── App config ────────────────────────────────────────────
+app:
+  env: ${APP_ENV:development}
+  name: "Per-axis"
+  frontend-url: ${FRONTEND_URL:http://localhost:3000,http://localhost:3002}
+  from-email: noreply@peraxis.vaddinaveenkumar.dev
+  from-name: "Per-axis"
+  email-verification-expiry-hours: 24
+  password-reset-expiry-hours: 1
+
+# ── Kafka topics ──────────────────────────────────────────
+kafka:
+  topics:
+    user-registered: user.registered
+    user-verified: user.verified
+    user-login: user.login
+    user-password-reset: user.password_reset
+    user-banned: user.banned
+    audit-events: audit.events           # ← monitoring module publishes here
+
+# ── OpenAPI / Swagger UI ──────────────────────────────────
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+
+# ── Actuator ──────────────────────────────────────────────
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics,loggers
+  endpoint:
+    health:
+      show-details: always
+      show-components: always
+  metrics:
+    tags:
+      service: auth-service
+      env: ${APP_ENV:development}
+
+# ── Sentry ────────────────────────────────────────────────
+sentry:
+  dsn: ${SENTRY_DSN:}
+  environment: ${APP_ENV:development}
+  release: 1.0.0
+  traces-sample-rate: 0.1
+  send-default-pii: false            # GDPR — no PII in production traces
+  logging:
+    minimum-event-level: ERROR       # Only ERROR+ creates Sentry issues
+    minimum-breadcrumb-level: WARN
+
+# ── Logging ───────────────────────────────────────────────
+logging:
+  level:
+    com.peraxis.auth: DEBUG
+    org.springframework.security: WARN
+  # logback-spring.xml handles structured JSON format

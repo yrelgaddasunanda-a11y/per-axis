@@ -1,0 +1,105 @@
+server:
+  port: ${SEARCH_SERVICE_PORT}
+
+spring:
+  application:
+    name: search-service
+
+  # ── PostgreSQL (Supabase — analytics) ───────────────────
+  datasource:
+    url: ${DB_JDBC_URL:jdbc:postgresql://localhost:5432/peraxis?sslmode=require}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:password}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+  # ── Kafka ─────────────────────────────────────────────
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    properties:
+      security.protocol: ${KAFKA_SECURITY_PROTOCOL:PLAINTEXT}
+      sasl.mechanism: ${KAFKA_SASL_MECHANISM:PLAIN}
+      sasl.jaas.config: >
+        org.apache.kafka.common.security.plain.PlainLoginModule required
+        username="${KAFKA_SASL_USERNAME:}"
+        password="${KAFKA_SASL_PASSWORD:}";
+    consumer:
+      group-id: search-service
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "*"
+
+app:
+  kafka:
+    topics:
+      product-created: product.created
+      product-updated: product.updated
+      product-deleted: product.deleted
+
+# ── Meilisearch ───────────────────────────────────────────
+meilisearch:
+  url:        ${MEILISEARCH_URL:${MEILISEARCH_HOST:http://localhost:7700}}
+  master-key: ${MEILISEARCH_MASTER_KEY}
+  indexes:
+    products: products
+  default-page-size: 20
+  max-page-size:     100
+  suggestions-limit: 5
+
+# ── JWT ──────────────────────────────────────────────────
+jwt:
+  secret: ${JWT_SECRET}
+
+# ── Product Service (for reindex) ─────────────────────────
+product-service:
+  url: ${PRODUCT_SERVICE_URL:http://localhost:8082}
+
+# ── Analytics ─────────────────────────────────────────────
+analytics:
+  top-searches-limit: 20
+  zero-result-threshold: 0  # queries returning 0 hits
+
+# ── OpenAPI ──────────────────────────────────────────────
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+# ── Actuator ─────────────────────────────────────────────
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, prometheus, metrics
+  endpoint:
+    health:
+      show-details: when_authorized
+
+# ── Logging ──────────────────────────────────────────────
+logging:
+  level:
+    com.peraxis.search: DEBUG
+    org.springframework.kafka: WARN
+    io.netty: WARN
